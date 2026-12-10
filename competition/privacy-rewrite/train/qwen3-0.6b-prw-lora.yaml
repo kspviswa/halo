@@ -1,0 +1,65 @@
+# SFT — Qwen3-0.6B LoRA on the privacy-rewrite dataset (25,145 pairs).
+#
+# The student: Qwen3-0.6B, the smallest Qwen3, so the model is a demonstration of the
+# method rather than a compute story. LoRA on all seven projections, one epoch.
+#
+# Data: data/sft/ holds train.jsonl (22,642) and test.jsonl (2,503) of {messages: [...]}.
+# Row lengths: median 353 tokens, p95 437, max 802 (chars/4 estimate). max_length 1024
+# covers every row even on the real tokenizer, so nothing is truncated; packing then
+# fills each 1024-token block with two to three pairs.
+#
+# Launch (H200, Halo image):
+#   PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
+#     python scripts/training/sft.py competition/privacy-rewrite/train/qwen3-0.6b-prw-lora.yaml
+
+# --- Model ---
+model_name_or_path: Qwen/Qwen3-0.6B
+
+# --- Dataset ---
+dataset:
+- competition/privacy-rewrite/datasets/data/sft
+conversation_field: messages
+assistant_message_template: "<|im_start|>assistant\n"
+
+# --- LoRA ---
+use_peft: true
+lora_r: 64
+lora_alpha: 128
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+- gate_proj
+- up_proj
+- down_proj
+
+# --- Training ---
+per_device_train_batch_size: 16
+per_device_eval_batch_size: 16
+num_train_epochs: 1.0
+gradient_accumulation_steps: 1
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+learning_rate: 1.0e-04
+lr_scheduler_type: cosine
+warmup_steps: 32
+
+# --- Sequence Length & Packing ---
+max_length: 1024
+packing: true
+
+# --- Output ---
+output_dir: checkpoints/anamika-0.6b
+eval_strategy: steps
+eval_steps: 250
+save_total_limit: 2
+save_only_model: true
+
+# --- Logging ---
+logging_steps: 10
+logging_first_step: true
+report_to: none
+
+# --- Data ---
+dataloader_num_workers: 4

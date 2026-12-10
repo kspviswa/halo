@@ -1,0 +1,7 @@
+node_modules/
+package.json
+package-lock.json
+report.md
+*.leak.json
+*.fid.json
+datasets/data/raw/

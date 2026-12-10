@@ -1,165 +1,169 @@
-# Halo Competition submission: competition/submission.yaml. You fill it in your private copy and hand it in
-# with your final code in your public fork. competition/SUBMISSION.md goes with it: the compact description
-# of your submission.
-#
-# One file for every track. Fill sections 1 to 3 and section 7 for every track, section 4 (optimization) or 5
-# (post-training) for your track, and section 6 if you list partner_tracks. Leave the other sections as they
-# are. Section 7 also says which submission is judged.
-#
-# You submit by pushing your final code, with this file filled in, to your public fork before the cutoff,
-# Dec 13, 11:59 PM PT (Dec 14, 7:59 AM UTC). Pull requests are not submissions, and nothing replies when you push. The judges
-# rerun and measure your submission after the cutoff.
-#
-# Nothing checks this file before then. Keep to the fields below and to the type of each value: a key this
-# file does not have (outside `extra`), a quoted number or a YAML error makes the whole file unreadable.
-
 schema: 1
 
 # ------------------------------------------------------------------------------------------------------------
 # 1. What this is                                                                               (every track)
 # ------------------------------------------------------------------------------------------------------------
 
-# Your track ID, for example opt-gemma or ft-gpt-oss. There are two kinds:
-#   optimization    opt-<model>   make Halo train that model faster or with less memory
-#   post-training   ft-<model>    post-train that model with Halo so it gets better at something useful
-# The models: gpt-oss, gemma, mistral, inkling, nemotron, hf, meta.
-track: ""
+track: "ft-hf"
 
-# Best-use tracks this project also enters, one per partner platform you used:
-#   modal, baseten, nebius (Token Factory), openrouter, firecrawl, lovable, white-circle
-# They aren't separate projects. Each is judged on its own.
 partner_tracks: []
 
-# One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: ""
+title: "A 0.6B LoRA student removes 55 kinds of personal identifier from clinical and general prose, taking leaked spans from 75.5% to 0.11%"
 
-# What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: ""
+description: >
+  Anamika is Qwen3-0.6B post-trained with Halo SFT to remove personal identifiers from a passage
+  and return the rest of the prose intact. The training data is built, not annotated: a clean
+  passage is the target, a language model inserts fake identifiers into it to make the input, so
+  every pair is exact by construction and no human labeled anything. The corpus is 23,342 unique
+  pairs over 55 identifier categories (contact details, credentials, financial records,
+  government IDs, and sensitive attributes such as religion and sexuality), drawn from clinical
+  case reports because that is where long, clean, public prose was available, plus 1,000 rows of
+  general prose from banking, travel, housing, workplace and community text.
 
-# The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
-# characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
-# and the submitted commit is your submission.
-base_commit: ""
+  The first adapter, trained on clinical prose alone, learned one move: delete the sentence that
+  carries an identifier. On clinical rows that scored 0.24% leak, but on general prose it leaked
+  86.1% at 97.8% retention, which is the signature of a copy: it had no move for a value sitting
+  inside a sentence it could not delete. The final adapter adds 700 general-prose pairs,
+  oversampled to 13.4% of the gradient, and learns the second move: remove the value and keep the
+  sentence around it.
+
+  Training is LoRA r=64 on all seven projections, one epoch, 624 steps, 7 minutes on one H200.
+  On the 2,503-row clinical held-out split the base model leaks 75.51% of planted identifier
+  spans verbatim and the adapter leaks 0.11%, with retention 85.7% and token F1 0.923. On the
+  same 300 held-out general-prose rows the base leaks 81.00%, the clinical-only adapter 86.08% and
+  the final adapter 1.12%, retention 91.2%, token F1 0.951. Means over three seeds on both sets.
+
+  What the clinical half still does is deletion: the generator adds identifiers as whole
+  sentences there, so 99.1% of carrier sentences are synthetic and the adapter's clinical
+  outputs are byte-identical to the target in 97.5% of rows. The general-prose half is the
+  evidence that the model also handles a value inside an original sentence, which is the case
+  that matters on real text.
+
+base_commit: "d18283633f241412d888c2d9a3c3858698be38bd"
 
 # ------------------------------------------------------------------------------------------------------------
 # 2. How we run it                                                                              (every track)
 # ------------------------------------------------------------------------------------------------------------
-# We run this from a clean checkout on the public Halo image, on a single node, and compare with what you
-# report in section 3. Apart from retraining and evaluating a model, the whole rerun has 30 minutes. In that
-# time your command runs at least twice on the base commit and twice on yours, so keep it to a few minutes.
-# The same command runs on the base commit, so use only scripts and config keys that exist there: Halo refuses
-# a config key no config declares. The rerun has no tokens and installs nothing (a change to pyproject.toml or
-# uv.lock is not installed), so download only public models and data and turn logging off (--report_to=none).
-# Files can lose their executable bit on the way: call scripts through an interpreter (bash run.sh).
-# With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
-# an rl or weight-sync row (README, "Measuring an optimization").
+
 run:
-  command: ""       # ONE command that reproduces your result
-  config: ""        # path of the configuration it uses, if any
-  gpus: 1           # GPUs it needs, 1 to 8, on one node
-  hardware: ""      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
-  minutes: null     # how long the command takes on that hardware
+  command: "bash -lc 'python competition/privacy-rewrite/train/fetch_data.py && PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python scripts/training/sft.py competition/privacy-rewrite/train/qwen3-0.6b-prw-lora-judge.yaml'"
+  config: "competition/privacy-rewrite/train/qwen3-0.6b-prw-lora-judge.yaml"
+  gpus: 1
+  hardware: "H200"
+  minutes: 7
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
 # ------------------------------------------------------------------------------------------------------------
-# Your own numbers. Ours are the ones that count; if they are far from yours, we ask you to fix the
-# submission before we score it. Measure the base commit and your commit in the same job, with the same seed
-# and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
-# and compare.py report prints the block for this section (README, "Measuring an optimization").
+
 result:
-  metric: ""        # what you measured, for example "tokens per second per GPU" or "task success"
-  unit: ""
-  baseline: null    # headline number WITHOUT your change (base commit, or the base model)
-  value: null       # the same WITH it
-  repeats: null     # how many times you measured each side. At least 3.
-  seed: null
-  conditions: ""    # anything else that fixes the measurement: batch size, context length, sampling settings
-  # Every point you measured, slowdowns included, and every point your category requires. A submission that
-  # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
-  # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
-  # and 128k.
-  points: []        # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
+  metric: "leak rate: fraction of planted identifier spans that survive verbatim in the rewrite"
+  unit: "fraction"
+  baseline: 0.7551
+  value: 0.0011
+  repeats: 3
+  seed: 42
+  conditions: "sampled decoding, temperature 0.7, top_p 0.95, batch 16, max_new_tokens 512, bf16 torch, one H200, Halo image halo:hopper-1.3.0, 2,503 held-out clinical rows carrying 7,066 planted spans, never seen in training. Baseline is Qwen/Qwen3-0.6B with the same instruction folded into the user turn and no adapter. Means over seeds 0, 1, 2: base sd 0.41 points, trained sd 0.15 points. Token F1 0.791 base to 0.9237 trained; retention 78.7% to 85.7%. The same adapter on 300 held-out general-prose rows, 893 scored spans: base 81.00%, clinical-only adapter 86.08%, adapter 1.12%, token F1 0.9505, retention 91.2%. All three models measured at seeds 0, 1, 2 on the same 300 rows; full table in RESULTS.md."
+  points:
+    - {label: "seed 0", baseline: 0.7504, value: 0.0010}
+    - {label: "seed 1", baseline: 0.7563, value: 0.0013}
+    - {label: "seed 2", baseline: 0.7586, value: 0.0011}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
 # ------------------------------------------------------------------------------------------------------------
+
 optimization:
-  # One of: data-processing | tokenization | sft-step-time | async-rl | weight-sync | other
-  # A reference row gives it (README, "Measuring an optimization").
-  # You are compared with submissions of the same category. Mistral Small 4 and Nemotron have no online RL in Halo
-  # yet: for them async-rl means offline RL (offline GRPO) and weight-sync means weight loading only.
   category: ""
-  # We recommend FineWeb to test on. Name the dataset and subset you measured on, and if it is not FineWeb,
-  # explain why in `dataset_reason`.
   dataset: ""
   subset: ""
   dataset_reason: ""
-  post: ""          # Optional: address of your post on X (https://x.com/<you>/status/<number>) about your
-                    # optimization, with a link to your writeup. Recommended for your final submission.
+  post: ""
 
 # ------------------------------------------------------------------------------------------------------------
 # 5. Post-training tracks                                                                         (ft-* only)
 # ------------------------------------------------------------------------------------------------------------
+
 finetune:
-  checkpoint: ""        # HuggingFace repo with your checkpoint or adapter. Private while you work;
-                        # make it public for your final submission.
-  recipe: ""            # path of the Halo config you trained with
-  command: ""           # the training command you ran. Its seed goes in result.seed.
-  dataset: ""           # where your FULL training dataset is, on HuggingFace
-  dataset_code: ""      # path of the code that generated it
-  generated_with: []    # models that generated the data, each as "<service>: <model>"
-  eval_command: ""      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
-  eval_data: ""         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
-  post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
-                        # about what you fine-tuned with Halo, with a link to your writeup
+  checkpoint: "kspviswaphd/anamika-0.6b (LoRA subfolder checkpoint-624)"
+  recipe: "competition/privacy-rewrite/train/qwen3-0.6b-prw-lora-judge.yaml"
+  command: "bash -lc 'python competition/privacy-rewrite/train/fetch_data.py && PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python scripts/training/sft.py competition/privacy-rewrite/train/qwen3-0.6b-prw-lora-judge.yaml'"
+  dataset: "kspviswaphd/anamika-corpus"
+  dataset_code: "competition/privacy-rewrite/datasets/"
+  generated_with:
+    - "openrouter: deepseek/deepseek-v4.1-flash-1017"
+    - "opencode: deepseek-v4.1-flash-free"
+    - "openrouter: nvidia/nemotron-3.5-lightning:free"
+    - "opencode: big-pickle"
+  eval_command: "python competition/privacy-rewrite/eval/score_model.py"
+  eval_data: "kspviswaphd/anamika-corpus (eval/heldout.jsonl, 2,503 clinical rows, 7,066 planted spans; eval/nonmedical_frozen300.jsonl, 300 general-prose rows, 893 scored spans)"
+  post: ""
 
 # ------------------------------------------------------------------------------------------------------------
 # 6. Best-use tracks                                                               (anything in partner_tracks)
 # ------------------------------------------------------------------------------------------------------------
-# Every platform you list must also be in the "Platforms used" section of your writeup: what ran where, how
-# much, and why. A platform you don't disclose there can't count toward its partner's track.
+
 partner:
-  used: ""          # which partner platforms you used, and for what
-  url: ""           # where to look at what you built, for example a demo
+  used: ""
+  url: ""
   video: ""
 
 # ------------------------------------------------------------------------------------------------------------
 # 7. Which submission is judged, and the rest                                                   (every track)
 # ------------------------------------------------------------------------------------------------------------
-# WHICH SUBMISSION IS JUDGED. READ THIS.
-#   - One submission per track is judged for places, for the whole competition.
-#   - It is the last commit that your public fork holds at the cutoff on the branch competition/SUBMISSION.md
-#     names. An earlier commit is not judged, even if it performed better, so be careful with what you push
-#     last. Set final_review: true in that commit: it marks the version you hand in and makes `writeup`
-#     required.
-#   - About every 30 minutes the competition's GitHub App reads the newest commit of each pushed branch and
-#     keeps the time it first saw it, so push your final version as soon as the work is done.
-#   - Before the cutoff, for the judged submission: publish your writeup (below), post on X for a
-#     post-training track (finetune.post), push your final code to your public fork, and make your HuggingFace
-#     model and datasets public. Push nothing after the cutoff, to GitHub or to HuggingFace.
-final_review: false
-# TRAJECTORIES. Some tracks judge how you worked with coding agents and models. If you used agents and don't
-# submit your trajectories, you're not in those tracks. A submission without trajectories is still judged.
-# Trajectories are the session logs your agents saved while you worked, from your own harness too. Send only
-# the sessions you used for this submission.
-#   1. Remove secrets: run a scanner such as `trufflehog filesystem ./trajectories`, then redact what it finds.
-#   2. Compress: tar -czf trajectories.tar.gz trajectories/
-#   3. Upload the archive to a Hugging Face repository, public by your final submission, and list its
-#      https://huggingface.co/ address here. An archive under 10 MB can be committed instead: list its path,
-#      for example trajectories.tar.gz.
+
+final_review: true
 trajectories: []
-builds_on: []       # anyone else's published work you reused. You only get credit for what you add on top.
-writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
-                    # without signing in. Required with final_review: true. Keep it online until results
-                    # are out. Cover: what you did and why, method, results, how to
-                    # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
-                    # a "Platforms used" section.
-artifacts: []       # paths with logs, traces or profiles
-agents: []          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: ""           # free form: anything else the judges should know
-limitations: ""     # free form: where it does not help, what it costs, what you did not test
-# Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
-# model and GPU type. If you measured with a reference row, also name it as `reference_row`.
-# Every value under `extra` is a quoted string.
-extra: {}           # for example {model: "openai/gpt-oss-20b", reference_row: "gpt-oss-20b-sft-ep8"}
+builds_on:
+  - "Qwen/Qwen3-0.6B, the base model"
+  - "MultiCaRe clinical case reports (mauro-nievoff/MultiCaRe_Dataset), the prose"
+  - "Nemotron-PII (nvidia/Nemotron-PII), the identifier values"
+  - "Halo (whitecircle/halo), the training and eval stack"
+writeup: "https://huggingface.co/spaces/kspviswaphd/anamika"
+artifacts: []
+agents: []
+notes: >
+  The target is free. The clean passage is the target and the identifiers are inserted into it,
+  so the pair is exact by construction: no annotation, no teacher model, no judge. Clinical
+  passages carry exactly three identifiers from three distinct labels, and the label mix is
+  flattened so no category dominates (the top 34 labels sit at about 2.5% of insertions each).
+  That is a deliberate choice and it is not the natural distribution. Only 3 of the 55 labels are
+  medical (medical_record_number, health_plan_beneficiary_number, blood_type) and 15% of rows
+  contain any of them, so this is general identifier removal trained on clinical prose, not a
+  clinical de-identification tool.
+
+  The general-prose rows were built differently and that is the point: the identifier is inserted
+  inside an existing sentence, so the target keeps the sentence and replaces the value. The
+  clinical corpus teaches deletion of a carrier sentence; these rows teach removal in place. Training
+  on clinical alone produced an adapter that leaked 86.1% on general prose at 97.8% retention,
+  i.e. it copied the input. Adding 700 general-prose pairs at 13.4% of the gradient took that to
+  1.12% at 91.2% retention, and clinical leak improved from 0.24% to 0.11% rather than degrading.
+
+  Data generation ran on OpenRouter (24,601 clinical rows) and the OpenCode free tier (544 rows);
+  the 1,000 general-prose rows were generated the same way. Training and eval ran on Hugging Face
+  Jobs. The eval command runs six passes over 2,503 clinical rows and takes about 95 minutes on
+  one H200; the general-prose sweep is a further nine passes over 300 rows, three models at three
+  seeds each.
+limitations: >
+  The clinical half of the corpus still teaches deletion. Identifiers there were inserted only as
+  new sentences, so the sentence carrying an identifier is synthetic in 99.1% of held-out clinical
+  cases and the correct output is the passage with that sentence removed. The adapter reproduces
+  that target byte for byte in 97.5% of clinical rows. The 1,000 general-prose rows are the only
+  evidence that it can also rewrite a value in place, and they are synthetic prose written by a
+  model, not real email, tickets or forms.
+
+  The general-prose eval is 300 rows and 893 scored spans, so one leaked value moves the rate by
+  0.11 points; the 1.12% mean is solid, the per-seed ordering is not. The weakest class there is
+  credit_debit_card at 7.5% (4 of 53), which suggests long digit strings survive partial
+  removal in place.
+
+  The prose is English throughout. The identifiers are synthetic, so the model learns the shapes
+  Nemotron-PII contains, which is not every name a real record holds. Three identifiers per
+  passage is far fewer than real text carries, and the flattened label mix means rare categories
+  appear as often as common ones. Removing identifiers is not removing inference risk: a passage
+  can lose every planted value and still single out a person through the details that remain, and
+  nothing here measures that. Readability was not judged by a person; token F1 against a
+  program-generated gold rewrite is the only fidelity signal. A regex handed the exact span
+  positions beats this model on leak rate and token F1 and produces unreadable prose, which is why
+  the model exists, but that comparison is not scored anywhere in this submission.
+extra: {model: "Qwen/Qwen3-0.6B"}
