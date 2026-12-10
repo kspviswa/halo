@@ -72,5 +72,5 @@ EOF
 
 hf jobs run --detach --flavor h200 --name anamika-prose300 --timeout 2h \
   --secrets HF_TOKEN \
-  -v "$(cd /home/kspviswa/ws/halo && pwd):/repo:ro" \
+  -v "$(git -C "$(dirname "$0")" rev-parse --show-toplevel):/repo:ro" \
   "$IMAGE" -- bash -lc "$INNER"

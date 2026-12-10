@@ -1,8 +1,8 @@
 """Tests for the non-medical eval set: prose checks, insertion checks, the real file.
 
 The row builders here are deliberately broken in one way each. A validator that cannot
-catch a broken row is not a validator, and job 207 is the proof: 1,000 rows passed and
-every one of them was templated word salad.
+catch a broken row is not a validator. An earlier run produced 1,000 rows that all
+passed and every one of them was templated word salad.
 """
 
 from __future__ import annotations

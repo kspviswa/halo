@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Round 2: find an int8 build that is both coherent AND actually small.
 
-Round 1 result (job 6b1881fc):
+Round 1 result:
   A dynamic QInt8 per-channel (production)  top5=['企业','诱','理','星','split']  max=12.4  BROKEN
   B MatMulNBits 8-bit on fp32               top5=[' thinking','</think>','<|im_start|>',...] max=36.8  COHERENT but 1295 MB
   C dynamic QUInt8 per-tensor               top5=[... 'ог','닝']                  max=31.8  partly garbage

@@ -4,8 +4,8 @@
     python3 tools/validate_nonmedical.py --file data/eval/heldout_nonmedical.jsonl
 
 Exit 0 only when every row passes. The point of this file is that a structural pass is
-not enough: job 207 produced 1,000 structurally valid rows of templated word salad, so
-lexical diversity and sentence placement are checks here too.
+not enough: an earlier run produced 1,000 structurally valid rows of templated word
+salad, so lexical diversity and sentence placement are checks here too.
 """
 
 from __future__ import annotations

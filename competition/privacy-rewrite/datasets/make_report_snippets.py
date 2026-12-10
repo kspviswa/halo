@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the verbatim report snippets for job 202 from the built dataset."""
+"""Generate the verbatim report snippets from the built dataset."""
 
 from __future__ import annotations
 

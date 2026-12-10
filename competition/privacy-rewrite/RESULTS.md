@@ -363,7 +363,7 @@ Changed to point at the final artifact:
 - `train/qwen3-0.6b-prw-lora-judge.yaml` — dataset path `/tmp/anamika/sft_mixed`.
 - `competition/submission.yaml` — title, description, result (0.0011, points 0.0010/0.0013/0.0011),
   checkpoint, eval_data, notes and limitations.
-- `export/model_card.md` → Hub `README.md`; `export/dataset_card.md` → dataset `README.md`;
+- The model card → the Hub `README.md`; the dataset card → the dataset `README.md`;
   `writeup/README.md` → the Space. All three carry both sets and the two-move story.
 - `eval/base_vs_lora.py` — `SUB` updated.
 

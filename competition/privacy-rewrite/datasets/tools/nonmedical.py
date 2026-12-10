@@ -6,8 +6,8 @@ same source text, so offsets are exact and deleting the spans always reproduces 
 target. Nothing here searches for a value to find its offset.
 
 The prose checks exist because a generated corpus can pass a structural validator and
-still be word salad. Job 207 proved that: 1,000 rows, validator green, every row built
-from one template. Lexical diversity is a check, not an assumption.
+still be word salad. An earlier run proved it: 1,000 rows, validator green, every row
+built from one template. Lexical diversity is a check, not an assumption.
 """
 
 from __future__ import annotations

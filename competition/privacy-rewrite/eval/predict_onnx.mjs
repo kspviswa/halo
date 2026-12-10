@@ -95,7 +95,7 @@ for (let start = 0; start < work.length; start += Number(batchSize)) {
   const enc = tokenizer(prompts, { padding: true });
   const promptLen = enc.input_ids.dims[1];
 
-  // Held-out targets average ~81 words (p90 95, max 164). Viswa's call: max_new_tokens 200.
+  // Held-out targets average ~81 words (p90 95, max 164), so max_new_tokens 200.
   // Match generation_config.json: both <|im_end|> and <|endoftext|>.
   // Note: transformers.js batched generate (batch>1) does not stop early — it always
   // runs max_new_tokens steps even after a sequence emits EOS. Prefer batch 1 for wall

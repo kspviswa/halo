@@ -1,5 +1,3 @@
 # Generated artefacts: keep them in the repo, hide them from review diffs.
-# GitHub collapses linguist-generated files in a PR; -diff shows a binary stub.
+# GitHub collapses linguist-generated files in a PR.
 datasets/data/** linguist-generated=true
-web/vendor/** linguist-generated=true
-paper/main.pdf -diff

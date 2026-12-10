@@ -54,7 +54,7 @@ SYNC_WORKERS = 48
 BATCH_CHUNK = 100
 
 # --------------------------------------------------------------------------- #
-# Free-model continuation (job 204). The ceiling is the free tier, not dollars.
+# Free-model continuation. The ceiling is the free tier, not dollars.
 # --------------------------------------------------------------------------- #
 TARGET_ROWS_TOTAL = 100_000
 FREE_VALUES_PER_ROW = 2  # the measured prompt carries two values per passage

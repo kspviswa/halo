@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CLI for the full dataset3 build (job 202).
+"""CLI for the full dataset3 build.
 
     .venv/bin/python build_full.py
     .venv/bin/python build_full.py --target 30000

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Free-model continuation of dataset3 (job 204).
+"""Free-model continuation of dataset3.
 
     .venv/bin/python build_free.py --target 75399 --concurrency 4
 
-Rules carried over from job 202:
+Rules carried over from the paid run:
 
 * the target of every row is the source passage, byte-identical;
 * the model may only insert text (word-token diff rejects delete/replace);
