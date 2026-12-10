@@ -97,7 +97,7 @@ finetune:
     - "opencode: big-pickle"
   eval_command: "python competition/privacy-rewrite/eval/score_model.py"
   eval_data: "kspviswaphd/anamika-corpus (eval/heldout.jsonl, 2,503 clinical rows, 7,066 planted spans; eval/nonmedical_frozen300.jsonl, 300 general-prose rows, 893 scored spans)"
-  post: ""
+  post: "https://x.com/bytebanyan/status/2130857860980728037"
 
 # ------------------------------------------------------------------------------------------------------------
 # 6. Best-use tracks                                                               (anything in partner_tracks)
